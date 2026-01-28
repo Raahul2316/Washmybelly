@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Me! 💌</title>
+
+  <!-- Animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+  <!-- Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root{
+      --primary-pink:#ff4d6d;
+      --soft-pink:#fff0f3;
+      --deep:#2b2b2b;
+      --glass: rgba(255,255,255,0.65);
+      --glass2: rgba(255,255,255,0.35);
+      --stroke: rgba(255,77,109,0.18);
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      background: radial-gradient(1100px 600px at 20% 20%, #ffffff 0%, var(--soft-pink) 60%, #ffe1e8 100%);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      overflow:hidden;
+      color: var(--deep);
+    }
+
+    /* Soft moving glow blobs */
+    .blob{
+      position:absolute;
+      width:420px;
+      height:420px;
+      border-radius:50%;
+      filter: blur(40px);
+      opacity:0.55;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, #ffb3c1 0%, rgba(255,77,109,0.0) 60%);
+      mix-blend-mode: multiply;
+    }
+    .blob.b2{
+      width:520px;height:520px;
+      opacity:0.45;
+      background: radial-gradient(circle at 35% 35%, #ffd6de 0%, rgba(255,77,109,0.0) 60%);
+    }
+
+    /* Floating hearts background */
+    #hearts-layer{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+    }
+    .float-heart{
+      position:absolute;
+      font-size: 18px;
+      opacity: 0.12;
+      filter: drop-shadow(0 0 6px rgba(255, 77, 109, 0.25));
+      will-change: transform, opacity;
+      user-select:none;
+    }
+
+    #container{
+      position:relative;
+      text-align:center;
+      width:min(720px, 92vw);
+      padding: 22px;
+      z-index:2;
+    }
+
+    /* Card */
+    .panel{
+      background: linear-gradient(180deg, var(--glass) 0%, var(--glass2) 100%);
+      border: 1px solid var(--stroke);
+      border-radius: 26px;
+      padding: 28px 22px;
+      box-shadow:
+        0 18px 55px rgba(0,0,0,0.10),
+        inset 0 1px 0 rgba(255,255,255,0.6);
+      backdrop-filter: blur(12px);
+    }
+
+    .heart-loader{
+      font-size: 110px;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:150px;
+      height:150px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(255,77,109,0.18);
+      box-shadow: 0 14px 40px rgba(255, 77, 109, 0.18);
+      user-select:none;
+      position:relative;
+      overflow:hidden;
+      transform: translateZ(0);
+    }
+
+    .hint{
+      margin-top: 12px;
+      color: rgba(43,43,43,0.65);
+      font-size: 13px;
+    }
+
+    .main-card{
+      display:none;
+      opacity:0;
+      transform: scale(0.86);
+    }
+
+    h1{
+      margin: 8px 0 14px;
+      color: var(--primary-pink);
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      letter-spacing: 0.2px;
+    }
+
+    .sub{
+      margin: 0 0 18px;
+      color: rgba(43,43,43,0.72);
+      font-size: 14px;
+    }
+
+    .btn-group{
+      display:flex;
+      gap: 16px;
+      justify-content:center;
+      align-items:center;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      min-height: 98px;
+      position:relative;
+    }
+
+    button{
+      padding: 14px 34px;
+      font-size: 1.08rem;
+      border:none;
+      border-radius: 999px;
+      cursor:pointer;
+      transition: transform .15s ease;
+      font-weight: 800;
+      letter-spacing: .2px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.10);
+      touch-action: manipulation;
+      user-select:none;
+    }
+
+    button:active{ transform: scale(0.96); }
+
+    #yesBtn{
+      background: linear-gradient(135deg, #ff4d6d 0%, #ff6f86 55%, #ff4d6d 100%);
+      color:#fff;
+      box-shadow: 0 12px 30px rgba(255,77,109,0.30);
+      position:relative;
+      overflow:hidden;
+    }
+    #yesBtn::after{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(255,255,255,0.0) 45%);
+      opacity:0.0;
+      transition: opacity .2s ease;
+    }
+    #yesBtn:hover::after{ opacity: 1; }
+
+    #noBtn{
+      background: #bdbdbd;
+      color:#fff;
+      position: relative;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.10);
+    }
+
+    .success-msg{
+      display:none;
+      opacity:0;
+      transform: scale(0.86);
+      color: var(--primary-pink);
+      font-size: clamp(1.35rem, 3.5vw, 2.2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      padding: 22px 10px 4px;
+    }
+
+    .type-caret{
+      display:inline-block;
+      width: 9px;
+      height: 1.05em;
+      margin-left: 6px;
+      background: var(--primary-pink);
+      transform: translateY(2px);
+    }
+
+    .tiny{
+      margin-top: 10px;
+      font-size: 13px;
+      color: rgba(43,43,43,0.65);
+      font-weight: 600;
+    }
+
+    /* Sparkles */
+    #sparkles{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      z-index: 3;
+    }
+    .spark{
+      position:absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 77, 109, 0.6);
+      box-shadow: 0 0 14px rgba(255, 77, 109, 0.55);
+      transform: translate(-50%, -50%) scale(0.6);
+      opacity: 0;
+    }
+
+    @media (max-width: 480px){
+      button{ width: 140px; padding: 14px 18px; }
+      .panel{ padding: 22px 18px; border-radius: 22px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="blob" id="blob1" aria-hidden="true"></div>
+  <div class="blob b2" id="blob2" aria-hidden="true"></div>
+
+  <div id="hearts-layer" aria-hidden="true"></div>
+
+  <div id="container">
+    <div id="sparkles" aria-hidden="true"></div>
+
+    <div class="panel">
+      <div id="intro">
+        <div class="heart-loader" id="heart" title="Tap me">❤️</div>
+        <div class="hint">Tap the heart 💗</div>
+      </div>
+
+      <div class="main-card" id="card">
+        <h1 class="title">Will you be my Valentine?</h1>
+        <p class="sub">No pressure… but the “No” button is kinda shy 😭</p>
+
+        <div class="btn-group">
+          <button id="yesBtn">YES! 💖</button>
+          <button id="noBtn">No 😶</button>
+        </div>
+
+        <div class="tiny">Tip: try chasing “No” 🤭</div>
+      </div>
+
+      <div class="success-msg" id="message" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    const heart = document.getElementById("heart");
+    const intro = document.getElementById("intro");
+    const card = document.getElementById("card");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const message = document.getElementById("message");
+    const heartsLayer = document.getElementById("hearts-layer");
+    const sparkles = document.getElementById("sparkles");
+
+    // Background blobs
+    gsap.set("#blob1", { x: -120, y: -120 });
+    gsap.set("#blob2", { x: window.innerWidth - 420, y: window.innerHeight - 420 });
+    gsap.to("#blob1", { x: "+=260", y: "+=180", duration: 10, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to("#blob2", { x: "-=260", y: "-=180", duration: 12, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+    // Floating hearts background
+    const heartChars = ["💗","💖","💕","💓","💘","❤️","💞"];
+    function spawnFloatHeart(){
+      const el = document.createElement("div");
+      el.className = "float-heart";
+      el.textContent = heartChars[Math.floor(Math.random()*heartChars.length)];
+      const startX = Math.random() * window.innerWidth;
+      const startY = window.innerHeight + 30;
+      const size = 12 + Math.random()*18;
+
+      el.style.left = startX + "px";
+      el.style.top = startY + "px";
+      el.style.fontSize = size + "px";
+      el.style.opacity = (0.08 + Math.random()*0.12).toFixed(2);
+
+      heartsLayer.appendChild(el);
+
+      const drift = (Math.random() * 140) - 70;
+      const duration = 6 + Math.random()*6;
+
+      gsap.to(el, {
+        y: -(window.innerHeight + 160),
+        x: "+=" + drift,
+        rotation: (Math.random()*120 - 60),
+        duration,
+        ease: "sine.out",
+        onComplete: () => el.remove()
+      });
+    }
+    setInterval(spawnFloatHeart, 420);
+
+    // Heart float animation
+    gsap.to(heart, { y: -18, duration: 1.45, repeat: -1, yoyo: true, ease: "power1.inOut" });
+
+    // Shimmer overlay on heart
+    const shimmer = document.createElement("div");
+    shimmer.style.position = "absolute";
+    shimmer.style.inset = "-30%";
+    shimmer.style.background = "linear-gradient(110deg, rgba(255,255,255,0), rgba(255,255,255,0.65), rgba(255,255,255,0))";
+    shimmer.style.transform = "translateX(-140%) rotate(12deg)";
+    shimmer.style.pointerEvents = "none";
+    heart.appendChild(shimmer);
+    gsap.to(shimmer, { x: "240%", duration: 1.6, repeat: -1, ease: "sine.inOut", delay: 0.4 });
+
+    // Sparkle trail
+    let lastSpark = 0;
+    function sparkleAt(x, y){
+      const now = performance.now();
+      if (now - lastSpark < 30) return;
+      lastSpark = now;
+
+      const s = document.createElement("div");
+      s.className = "spark";
+      s.style.left = x + "px";
+      s.style.top = y + "px";
+      sparkles.appendChild(s);
+
+      gsap.timeline()
+        .to(s, { opacity: 1, scale: 1.1, duration: 0.12, ease: "power2.out" })
+        .to(s, { opacity: 0, scale: 0.2, duration: 0.35, ease: "power2.in", onComplete: () => s.remove() }, ">-0.02");
+    }
+    window.addEventListener("pointermove", (e) => sparkleAt(e.clientX, e.clientY));
+
+    // Reveal card on heart click
+    heart.addEventListener("click", () => {
+      gsap.timeline()
+        .to(heart, { scale: 1.15, duration: 0.12, ease: "power2.out" })
+        .to(heart, {
+          scale: 0,
+          opacity: 0,
+          duration: 0.45,
+          ease: "back.in(1.7)",
+          onComplete: () => { intro.style.display = "none"; card.style.display = "block"; }
+        })
+        .add(() => {
+          gsap.to(card, { opacity: 1, scale: 1, duration: 0.9, ease: "back.out(1.8)" });
+          gsap.from(".title", { y: 34, opacity: 0, duration: 0.8, ease: "power3.out", delay: 0.15 });
+          gsap.from(".sub", { y: 12, opacity: 0, duration: 0.6, ease: "power2.out", delay: 0.25 });
+          gsap.to(yesBtn, { scale: 1.06, duration: 0.9, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 0.4 });
+        });
+    });
+
+    // Runaway "No" button (kept inside the button group)
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+    function moveNoButton(){
+      const group = document.querySelector(".btn-group");
+      const r = group.getBoundingClientRect();
+      const btnR = noBtn.getBoundingClientRect();
+
+      const pad = 10;
+      const maxX = (r.width - btnR.width) / 2 - pad;
+      const maxY = (r.height - btnR.height) / 2 - pad;
+
+      const chaos = Math.random();
+      const targetX = (Math.random()*2 - 1) * maxX * (chaos < 0.25 ? 0.4 : 1.0);
+      const targetY = (Math.random()*2 - 1) * maxY * (chaos < 0.25 ? 0.4 : 1.0);
+
+      gsap.to(noBtn, {
+        x: clamp(targetX, -maxX, maxX),
+        y: clamp(targetY, -maxY, maxY),
+        rotation: (Math.random()*10 - 5),
+        duration: 0.22,
+        ease: "power2.out"
+      });
+      gsap.fromTo(noBtn, { scale: 1 }, { scale: 0.97, duration: 0.12, yoyo: true, repeat: 1, ease: "power1.inOut" });
+    }
+    noBtn.addEventListener("mouseenter", moveNoButton);
+    noBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); moveNoButton(); });
+
+    // Confetti helper
+    function popConfetti(){
+      confetti({ particleCount: 120, spread: 70, origin: { y: 0.62 }, colors: ["#ff4d6d", "#ffb3c1", "#ffffff"] });
+      setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 55, origin: { x: 0.1, y: 0.7 }, colors: ["#ff4d6d", "#ffffff"] }), 120);
+      setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 55, origin: { x: 0.9, y: 0.7 }, colors: ["#ff6f86", "#ffffff"] }), 160);
+    }
+
+    // Typewriter message
+    function typeMessage(text){
+      message.innerHTML = "";
+      message.style.display = "block";
+
+      const textNode = document.createTextNode("");
+      const caret = document.createElement("span");
+      caret.className = "type-caret";
+
+      message.appendChild(textNode);
+      message.appendChild(caret);
+
+      let i = 0;
+      const tick = () => {
+        if (i <= text.length){
+          textNode.textContent = text.slice(0, i);
+          i++;
+          requestAnimationFrame(() => setTimeout(tick, 22 + Math.random()*22));
+        } else {
+          gsap.to(caret, { opacity: 0, duration: 0.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        }
+      };
+      tick();
+    }
+
+    // YES celebration
+    yesBtn.addEventListener("click", () => {
+      gsap.killTweensOf(yesBtn);
+      gsap.timeline()
+        .to(yesBtn, { scale: 1.15, duration: 0.12, ease: "power2.out" })
+        .to(yesBtn, { scale: 1.0, duration: 0.10, ease: "power2.in" })
+        .to(card, { opacity: 0, scale: 0.82, duration: 0.35, ease: "power2.inOut" })
+        .add(() => {
+          card.style.display = "none";
+          typeMessage("Yay! I love you my Beautiful Girl. See you on the 14th! ❤️");
+          gsap.to(message, { opacity: 1, scale: 1, duration: 0.7, ease: "elastic.out(1, 0.35)" });
+          popConfetti();
+        });
+    });
+
+    // Load entrance
+    gsap.from(".panel", { y: 18, opacity: 0, duration: 0.9, ease: "power2.out" });
+
+    window.addEventListener("resize", () => {
+      gsap.set("#blob2", { x: window.innerWidth - 420, y: window.innerHeight - 420 });
+    });
+  </script>
+</body>
+</html>
